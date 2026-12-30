@@ -2,8 +2,8 @@
 // a gavel bang, a "going once / going twice" call, a bid click and a short phone buzz.
 // Two switches (saved on this device): sounds, and phone vibration. They work independently.
 const SFX=(()=>{
- const KEY='ipl-sound';
- const VKEY='ipl-vib';
+ const KEY='ah-sound';
+ const VKEY='ah-vib';
  let on=true,vib=true,ctx=null,voices=0;
  try{on=localStorage.getItem(KEY)!=='0';vib=localStorage.getItem(VKEY)!=='0'}catch(e){}
  const AC=window.AudioContext||window.webkitAudioContext;

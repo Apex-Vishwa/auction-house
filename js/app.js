@@ -1,33 +1,34 @@
-// IPL auction room: screens and game flow. Players and rules are in engine.js, card types in styles.js.
+// Auction room: screens and game flow. Players and rules are in engine.js, card types in styles.js.
 
+// Invented teams. Crests are in art.js.
 const FR=[
- {s:'CSK',n:'Chennai Super Kings',c:'#f2c200',k:'#1b3f8b'},
- {s:'MI',n:'Mumbai Indians',c:'#0b4ea2',k:'#d1ab3e'},
- {s:'RCB',n:'Royal Challengers Bengaluru',c:'#c8102e',k:'#141414'},
- {s:'KKR',n:'Kolkata Knight Riders',c:'#3a225d',k:'#d4a935'},
- {s:'SRH',n:'Sunrisers Hyderabad',c:'#f26522',k:'#141414'},
- {s:'DC',n:'Delhi Capitals',c:'#1f4fa3',k:'#e0262b'},
- {s:'PBKS',n:'Punjab Kings',c:'#d71920',k:'#d9d9d9'},
- {s:'RR',n:'Rajasthan Royals',c:'#e4157f',k:'#2a3990'},
- {s:'GT',n:'Gujarat Titans',c:'#1c2c4c',k:'#b9975b'},
- {s:'LSG',n:'Lucknow Super Giants',c:'#0057b8',k:'#f47b20'}];
+ {s:'CHE',n:'Chennai Catamarans',c:'#0b7a75',k:'#ffd166'},
+ {s:'MUM',n:'Mumbai Monsoon',c:'#4a6078',k:'#a8dadc'},
+ {s:'BLR',n:'Bengaluru Banyans',c:'#2d6a4f',k:'#95d5b2'},
+ {s:'KOL',n:'Kolkata Trams',c:'#7b2d26',k:'#f2cc8f'},
+ {s:'HYD',n:'Hyderabad Pearls',c:'#6741d9',k:'#ffc9de'},
+ {s:'DEL',n:'Delhi Comets',c:'#22223b',k:'#ffb703'},
+ {s:'PUN',n:'Punjab Harvesters',c:'#8a6100',k:'#ffe066'},
+ {s:'JAI',n:'Jaipur Peacocks',c:'#006d9c',k:'#7ae7c7'},
+ {s:'AHM',n:'Ahmedabad Kites',c:'#c2410c',k:'#ffe8a3'},
+ {s:'LKO',n:'Lucknow Lanterns',c:'#9c1c78',k:'#ffd43b'}];
 const lum=h=>{const n=parseInt(h.slice(1),16),f=x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4};return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255)};
 const txt=h=>lum(h)>.4?'#14110a':'#ffffff';
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=l=>l>=100?'₹'+(l/100).toFixed(2).replace(/\.?0+$/,'')+' Cr':'₹'+l+' L';
 const big=l=>fmt(l).replace(/ (Cr|L)$/,'<small> $1</small>');
 const $=id=>document.getElementById(id);
-const K='ipl-auction-room-v3';
+const K='auction-room-v4';
 const PRESETS={real:{format:'mega',purse:120,minSquad:18,maxSquad:25,maxOS:8,timer:10,pool:'all',retain:true,rtm:true},mini:{format:'mini',purse:120,minSquad:18,maxSquad:25,maxOS:8,timer:10,pool:'all',retain:false,rtm:false},quick:{format:'mega',purse:60,minSquad:11,maxSquad:15,maxOS:4,timer:8,pool:'70',retain:false,rtm:false}};
 const APP_VERSION='1.0.0';
-const SKEY='ipl-settings';
+const SKEY='ah-settings';
 let ST={timer:0,diff:'normal',speed:'fast'};
 try{Object.assign(ST,JSON.parse(localStorage.getItem(SKEY)||'{}'))}catch(e){}
 const DIFF={easy:.85,normal:1,hard:1.15};
 AIMULT=DIFF[ST.diff]||1;
 const saveST=()=>{try{localStorage.setItem(SKEY,JSON.stringify(ST))}catch(e){}};
 const freshForm=()=>({preset:'real',...PRESETS.real,...(ST.timer?{timer:ST.timer}:{}),shuffle:true,
- sel:{CSK:true,MI:true,RCB:true,KKR:true},names:Object.fromEntries(FR.map(f=>[f.s,f.n])),ai:{RCB:true,KKR:true}});
+ sel:{CHE:true,MUM:true,BLR:true,KOL:true},names:Object.fromEntries(FR.map(f=>[f.s,f.n])),ai:{BLR:true,KOL:true}});
 let S={phase:'setup',form:freshForm()};
 let callKey='',left=0,hold=false,stampT=0,aiT=0,rtmT=0,finishArm=0,newArm=0;
 const PHASES=['setup','lobby','retain','nominate','room','results'];
@@ -49,35 +50,23 @@ function show(){
 }
 const T=()=>S.cfg.timer?Math.max(NET?7:0,S.round>0?Math.max(4,Math.round(S.cfg.timer*.6)):S.cfg.timer):0;
 
-/* ---------- player pictures ----------
-   Drop a picture named after the player (for example "Virat Kohli.jpg") into assets/www/players/
-   and run tool/sync_pictures.ps1. It writes players/manifest.js, which maps each name to its file.
-   Spaces, capitals and punctuation in the name do not matter. Players without a picture get a placeholder. */
+/* ---------- player avatars (drawn in art.js) ---------- */
 const slug=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
-const PICS=window.PLAYER_PICS||{};
-const FACES=window.PLAYER_FACES||{cols:1,rows:1,names:[]};
-const FACE=Object.fromEntries(FACES.names.map((n,i)=>[n,`background-position:${(i%FACES.cols)/(FACES.cols-1)*100}% ${Math.floor(i/FACES.cols)/(FACES.rows-1)*100}%`]));
-{const im=new Image();im.onload=()=>document.body.classList.add('faces');im.src='players/faces.webp'} // initials show until the sheet is here
 P.forEach(p=>p.slug=slug(p.name));
-const picUrl=p=>PICS[p.slug]?'players/'+encodeURIComponent(PICS[p.slug]):'';
-const preImgs=new Map(); // the next players' pictures, fetched before they come up
-function preload(){for(const id of S.queue.slice(S.idx+1,S.idx+4)){const u=P[id]&&picUrl(P[id]);if(u&&!preImgs.has(u)){const im=new Image();im.src=u;preImgs.set(u,im);if(preImgs.size>8)preImgs.delete(preImgs.keys().next().value)}}}
 const initials=n=>{const w=n.replace(/[^A-Za-z\s-]/g,' ').split(/[\s-]+/).filter(Boolean);return((w[0]||'?')[0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase()};
-const gone="this.parentNode.classList.remove('has');this.remove()";
 function photo(p,col){
- const u=picUrl(p);
- return `<div class="photo${u?' has':''}" style="--pc:${col}">${u?`<img src="${u}" alt="${esc(p.name)}" decoding="async" onerror="${gone}">`:''}<div class="ph"><b>${esc(initials(p.name))}</b>${fig(p.role,col)}</div><span class="tagc">${RSHORT[p.role]}</span><span class="rate"><b>${p.rt}</b><small>RTG</small></span></div>`;
+ return `<div class="photo" style="--pc:${col}">${portrait(p,col)}<span class="tagc">${RSHORT[p.role]}</span><span class="rate"><b>${p.rt}</b><small>RTG</small></span></div>`;
 }
 function ava(p){
- const f=FACE[p.slug],col=(CTRY[p.ctry]||[0,'#555'])[1];
- return `<span class="ava${f?' has':''}" style="--pc:${col}">${f?`<i style="${f}"></i>`:''}<b>${esc(initials(p.name))}</b></span>`;
+ const col=(CTRY[p.ctry]||[0,'#555'])[1];
+ return `<span class="ava" style="--pc:${col}">${portrait(p,col,1)}</span>`;
 }
 
 /* ---------- setup ---------- */
 function renderSetup(){
  const f=S.form;
  $('frList').innerHTML=FR.map(x=>{const on=!!f.sel[x.s],ai=!!f.ai[x.s];return `<div class="fr${on?'':' off'}" style="--tb:${x.c};--tk:${x.k}">
-  <button class="chip" data-tog="${x.s}" aria-pressed="${on}" aria-label="${on?'Remove':'Add'} ${x.s}" style="background:${x.c};color:${txt(x.c)};border-color:${x.k}">${x.s}</button>
+  <button class="chip" data-tog="${x.s}" aria-pressed="${on}" aria-label="${on?'Remove':'Add'} ${x.s}" style="background:${x.c};color:${txt(x.c)};border-color:${x.k}">${crest(x)}${x.s}</button>
   <input id="n-${x.s}" value="${esc(f.names[x.s]??x.n)}" aria-label="${x.s} team name" ${on?'':'disabled'}>
   <span class="seg" role="group" aria-label="Who bids for ${x.s}"><button data-ai="${x.s}" data-v="0" class="${ai?'':'on'}" ${on?'':'disabled'}>Friend</button><button data-ai="${x.s}" data-v="1" class="${ai?'on':''}" ${on?'':'disabled'}>Computer</button></span></div>`}).join('');
  $('fPurse').value=f.purse;$('fTimer').value=f.timer;$('fMin').value=f.minSquad;$('fMax').value=f.maxSquad;$('fOs').value=f.maxOS;$('fPool').value=f.pool;
@@ -89,7 +78,7 @@ function renderSetup(){
 }
 function poolHint(){
  const f=S.form,sel=FR.filter(x=>f.sel[x.s]),n=sel.length,mp=P.length,pool=f.pool==='all'?mp:Math.min(mp,+f.pool);
- if(f.format==='mini'){$('poolHint').textContent=`Mini auction: ${P.filter(p=>p.inAuc).length} players from the real December 16, 2026 auction list. Each team starts with its real squad and purse, so the purse and squad fields are fixed. `+sel.map(x=>`${x.s} ${fmt(MINI[x.s])} for ${25-P.filter(p=>p.kept&&p.team===x.s).length} slots`).join(', ')+'.';return}
+ if(f.format==='mini'){$('poolHint').textContent=`Mini auction: ${P.filter(p=>p.inAuc).length} players from the December 2026 list. Each team starts with a set squad and purse, so the purse and squad fields are fixed. `+sel.map(x=>`${x.s} ${fmt(MINI[x.s])} for ${25-P.filter(p=>p.kept&&p.team===x.s).length} slots`).join(', ')+'.';return}
  $('poolHint').textContent=`The pool has ${pool} players.`+(n*f.minSquad>pool?` That isn't enough to give ${n} teams ${f.minSquad} players each, so some squads will finish short. A bigger pool or a smaller minimum fixes that.`:` That's enough for ${n} teams of ${f.minSquad} or more.`);
 }
 function readFields(){
@@ -138,7 +127,7 @@ function renderRetain(){
   const ids=S.ret[t.s],pr=retPrices(ids,S.cfg),cost=retCost(ids,S.cfg),c=ids.filter(i=>P[i].capped).length,u=ids.length-c;
   const rtm=S.cfg.rtm?`${6-ids.length} Right to Match card${6-ids.length===1?'':'s'}`:'No Right to Match';
   const my=mine(S.teams.indexOf(t)),own=P.filter(p=>p.mega&&p.team===t.s).sort((a,b)=>b.rt-a.rt);
-  return `<div class="rcard"><header style="--tb:${t.c};--tc:${txt(t.c)}"><b>${esc(t.name)}${t.ai?' · computer':NET?' · '+esc(my?'you':t.who):''}</b>
+  return `<div class="rcard"><header style="--tb:${t.c};--tc:${txt(t.c)}">${crest(t,"wm")}<b>${esc(t.name)}${t.ai?' · computer':NET?' · '+esc(my?'you':t.who):''}</b>
    <span>Keeping ${c} capped, ${u} uncapped · ${fmt(cost)} spent · ${fmt(S.cfg.purse-cost)} left</span><span>${rtm}</span></header>
    ${own.map(p=>{const on=ids.includes(p.id),why=on?'':retWhy(ids,p.id,S.cfg);
     return `<button class="rrow" data-ret="${t.s}" data-pid="${p.id}" aria-pressed="${on}" ${!my||(!on&&why)?'disabled':''}>
@@ -182,31 +171,7 @@ function beginMini(picked){
 }
 
 /* ---------- drawing ---------- */
-// Placeholder figure shown on a player's card until his picture is added.
-function fig(role,col){
- const skin='#b97a56',glove='#f4f4f4';
- let s=`<svg class="fig" viewBox="0 0 140 170" aria-hidden="true"><ellipse cx="70" cy="164" rx="46" ry="6" fill="#000" opacity=".3"/>`;
- s+=`<path d="M58 108 L52 158 M82 108 L88 158" stroke="#f3f3f3" stroke-width="13" stroke-linecap="round"/>`;
- if(role!=='BOWL')s+=`<rect x="44" y="122" width="15" height="38" rx="6" fill="#fff" stroke="#c9c9c9"/><rect x="81" y="122" width="15" height="38" rx="6" fill="#fff" stroke="#c9c9c9"/>`;
- s+=`<path d="M50 160 h-12 q-4 0 -4 -4 h16z M90 160 h12 q4 0 4 -4 h-16z" fill="#222"/>`;
- s+=`<path d="M46 60 Q70 50 94 60 L91 112 L49 112 Z" fill="${col}"/><path d="M48 80 H92" stroke="#fff" stroke-opacity=".35" stroke-width="5"/><path d="M60 56 L70 66 L80 56" stroke="#fff" stroke-opacity=".6" stroke-width="3" fill="none"/>`;
- if(role==='BAT'||role==='AR'){
-  s+=`<path d="M50 66 Q60 84 86 60 M90 66 L88 58" stroke="${col}" stroke-width="10" stroke-linecap="round" fill="none"/>`;
-  s+=`<g transform="rotate(32 92 56)"><rect x="88" y="54" width="8" height="18" rx="3" fill="#333"/><rect x="85" y="4" width="14" height="52" rx="5" fill="#e6c88f" stroke="#a7834f" stroke-width="2"/></g><circle cx="88" cy="58" r="6" fill="${glove}"/>`;
-  if(role==='AR')s+=`<circle cx="36" cy="96" r="6" fill="#c62828"/><path d="M33 93 q3 3 6 6" stroke="#fff" stroke-width="1"/>`;
- }else if(role==='WK'){
-  s+=`<path d="M50 66 Q38 84 34 96 M90 66 Q102 84 106 96" stroke="${col}" stroke-width="10" stroke-linecap="round" fill="none"/>`;
-  s+=`<ellipse cx="32" cy="102" rx="11" ry="13" fill="${glove}" stroke="#bbb" stroke-width="2"/><ellipse cx="108" cy="102" rx="11" ry="13" fill="${glove}" stroke="#bbb" stroke-width="2"/>`;
- }else{
-  s+=`<path d="M90 64 Q104 38 100 14 M50 66 Q36 78 30 70" stroke="${col}" stroke-width="10" stroke-linecap="round" fill="none"/>`;
-  s+=`<circle cx="100" cy="10" r="7" fill="#c62828"/><path d="M95 7 q5 3 10 6" stroke="#fff" stroke-width="1.2"/><circle cx="29" cy="70" r="5" fill="${skin}"/>`;
- }
- s+=`<rect x="64" y="46" width="12" height="10" fill="${skin}"/><circle cx="70" cy="38" r="15" fill="${skin}"/>`;
- if(role==='BOWL')s+=`<path d="M54 36 Q70 16 86 36 L94 38 L54 38Z" fill="${col}"/><path d="M54 37 H94" stroke="#000" stroke-opacity=".25" stroke-width="2"/>`;
- else s+=`<path d="M53 40 Q53 19 70 19 Q87 19 87 40Z" fill="#1d2433"/><path d="M54 42 H86 M57 47 H83 M62 41 V52 M70 41 V53 M78 41 V52" stroke="#a3abbd" stroke-width="2"/>`;
- return s+'</svg>';
-}
-const chip=(t,big)=>`<span class="chip" style="background:${t.c};color:${txt(t.c)};border-color:${t.k}${big?'':';min-height:28px'}">${esc(t.s)}</span>`;
+const chip=(t,big)=>`<span class="chip" style="background:${t.c};color:${txt(t.c)};border-color:${t.k}${big?'':';min-height:28px'}">${crest(t)}${esc(t.s)}</span>`;
 
 /* ---------- room ---------- */
 function setInfo(){let n=null;for(const s of S.sets)if(s.from<=S.idx)n=s;return n||{code:'',name:''}}
@@ -233,7 +198,7 @@ function renderLot(stamp){
  if(!S.cur){
   const n=isGuest()?S.candN:accelCands(S).length,main=S.round===0;
   lot.innerHTML=`<div class="done"><h2>${main?'The main sets are done':'Accelerated round '+S.round+' is done'}</h2>
-   <p>${n?`${n} player${n>1?'s are':' is'} still available, counting the unsold ones. In the real auction they go into the accelerated process, where each franchise names the players it wants called.`:'No one is left in the pool.'}</p>
+   <p>${n?`${n} player${n>1?'s are':' is'} still available, counting the unsold ones. They go into the accelerated process, where each franchise names the players it wants called.`:'No one is left in the pool.'}</p>
    ${isGuest()?'<p><b>Waiting for the host to carry on.</b></p>':''}<div class="ctrls hostonly">${n?`<button class="sell" id="bAccel">Name players for accelerated round ${S.round+1}</button>`:''}<button class="soft" id="bEnd">See the final squads</button></div></div>`;
   return;
  }
@@ -274,7 +239,7 @@ function renderTiles(){
   const can=r&&r.ok&&mine(i);
   const act=!S.cur?'':lead?'Highest bid':r&&r.ok?(mine(i)?'Bid ':'Next bid ')+fmt(r.amt):r?r.why:'';
   return `<button class="tile${lead?' lead':''}" data-bid="${i}" style="--tb:${t.c};--tc:${txt(t.c)}" ${can?'':'disabled'} aria-label="${esc(t.name)}: ${esc(act)}">
-   <span class="nm">${esc(t.s)}<em>${t.ai?'Computer':NET?(mine(i)?'You':esc(t.who)+((isHost()?seatAway(t.own):t.away)?' (away)':'')):''}</em></span>
+   <span class="nm"><span class="tn">${crest(t)}${esc(t.s)}</span><em>${t.ai?'Computer':NET?(mine(i)?'You':esc(t.who)+((isHost()?seatAway(t.own):t.away)?' (away)':'')):''}</em></span>
    <span class="act">${esc(act)}</span>
    <span class="st">${fmt(t.purse)} left${S.cfg.rtm?' · RTM '+t.rtm.left:''}</span>
    <span class="st">${t.squad.length}/${S.cfg.maxSquad} players · ${osCount(t)}/${S.cfg.maxOS} overseas</span></button>`}));
@@ -299,14 +264,13 @@ function renderSquads(el,final){
   const cnt={BAT:0,WK:0,AR:0,BOWL:0};t.squad.forEach(x=>cnt[P[x.pid].role]++);
   const list=t.squad.slice().sort((a,b)=>b.price-a.price);
   const short=t.squad.length<S.cfg.minSquad;
-  return `<div class="sq"><header style="--tb:${t.c};--tc:${txt(t.c)}"><b>${esc(t.name)}</b><span>${fmt(t.start-t.purse)} spent${S.cfg.format==='mini'?' at the auction':''} · ${fmt(t.purse)} left · ${t.squad.length} players</span></header>
+  return `<div class="sq"><header style="--tb:${t.c};--tc:${txt(t.c)}">${crest(t,"wm")}<b>${esc(t.name)}</b><span>${fmt(t.start-t.purse)} spent${S.cfg.format==='mini'?' at the auction':''} · ${fmt(t.purse)} left · ${t.squad.length} players</span></header>
   <div class="roles">${Object.keys(cnt).map(r=>`<span>${cnt[r]} ${ROLE[r].toLowerCase()}${cnt[r]===1?'':'s'}</span>`).join('<span>·</span>')}<span>·</span><span>${osCount(t)} overseas</span></div>
   ${final&&short?`<div class="short">${S.cfg.minSquad-t.squad.length} short of the ${S.cfg.minSquad}-player minimum</div>`:''}
   <ul>${list.length?list.map(x=>{const p=P[x.pid];return `<li><span>${ava(p)}<span class="rt">${RSHORT[p.role]}</span>${esc(p.name)}${p.os?' ✈︎':''}${HOW[x.how]&&x.price?`<span class="howtag">${HOW[x.how]}</span>`:''}</span><span>${x.price?fmt(x.price):'kept'}</span></li>`}).join(''):'<li class="empty">No players yet</li>'}</ul></div>`}));
  if(!final)$('sqNote').textContent='✈︎ marks overseas players';
 }
 function renderUpNext(){
- preload();
  const ids=S.queue.slice(S.idx+1,S.idx+7),more=S.queue.length-S.idx-7;
  const nextSet=S.sets.find(s=>s.from>S.idx);
  $('upnext').innerHTML=(ids.length?ids.map(id=>{const p=P[id];return `<li><span>${ava(p)}${esc(p.name)}</span><span>${RSHORT[p.role]} · ${fmt(p.base)}</span></li>`}).join('')+(more>0?`<li><span>and ${more} more${nextSet?', next set '+esc(nextSet.code):''}</span><span></span></li>`:''):'<li><span>Nobody left in this round</span><span></span></li>')
@@ -449,7 +413,7 @@ function renderNominate(){
  const cands=accelCands(S),lim=nomLimit(),n=S.round+1,humans=S.teams.filter(t=>!t.ai);
  const named=new Set();Object.values(S.noms).forEach(l=>l.forEach(id=>named.add(id)));
  $('nTitle').textContent='Accelerated round '+n;
- $('nHint').textContent=`${cands.length} players are still available. As in the real auction, each franchise names the players it wants called, up to ${lim} each this round, and only named players come up. Anyone not named waits for the next round.${humans.length<S.teams.length?' Computer teams have named theirs.':''}`;
+ $('nHint').textContent=`${cands.length} players are still available. Each franchise names the players it wants called, up to ${lim} each this round, and only named players come up. Anyone not named waits for the next round.${humans.length<S.teams.length?' Computer teams have named theirs.':''}`;
  $('nCount').innerHTML=S.teams.map((t,i)=>`<span class="tag" style="background:${t.c};color:${txt(t.c)}">${esc(t.s)} ${S.noms[i].length}/${lim}</span>`).join('');
  $('bNomGo').textContent=named.size?`Start accelerated round ${n} (${named.size} player${named.size>1?'s':''})`:'Name at least one player first';
  $('bNomGo').disabled=!named.size;
@@ -487,7 +451,7 @@ function renderResults(){
 function renderStrength(){
  const rows=S.teams.map(t=>({t,s:teamStrength(t,S.cfg.minSquad)})).sort((a,b)=>b.s.overall-a.s.overall||(b.s.bat+b.s.bowl)-(a.s.bat+a.s.bowl));
  const w=rows[0];
- $('rWin').innerHTML=w&&w.s.overall?`<div class="winner" style="--tb:${w.t.c};--tc:${txt(w.t.c)}"><span class="eyebrow">Strongest squad</span><b>${esc(w.t.name)}</b><span class="wn">${w.s.overall}<small>/100</small></span></div>`:'<p class="note">No squads to rate yet.</p>';
+ $('rWin').innerHTML=w&&w.s.overall?`<div class="winner" style="--tb:${w.t.c};--tc:${txt(w.t.c)}">${crest(w.t,"wm")}<span class="eyebrow">Strongest squad</span><b>${esc(w.t.name)}</b><span class="wn">${w.s.overall}<small>/100</small></span></div>`:'<p class="note">No squads to rate yet.</p>';
  $('rStr').innerHTML=rows.map((r,i)=>{const s=r.s,bar=(l,v,c)=>`<span class="sl">${l}</span><span class="sbar"><i style="width:${v}%;background:${c}"></i></span><span class="sv">${v}</span>`;
   return `<div class="srow"><div class="sh2"><span class="rk">${i+1}</span>${chip(r.t)}<span class="sn">${esc(r.t.name)}</span><b class="so">${s.overall}</b></div>
    <div class="sg">${bar('Batting',s.bat,'var(--blue)')}${bar('Bowling',s.bowl,'var(--cyan)')}${bar('Balance',s.bal,'var(--green)')}</div></div>`}).join('');
@@ -520,10 +484,10 @@ function renderReal(){
  const game={};S.teams.forEach((t,i)=>t.squad.forEach(x=>{if(x.how!=='ret')game[x.pid]={t:t.s,price:x.price}}));
  const ids=P.filter(p=>p.inAuc).sort((a,b)=>(b.real.sold?b.real.price:0)-(a.real.sold?a.real.price:0)||b.rt-a.rt).slice(0,20);
  $('rReal').innerHTML=ids.map(p=>{const g=game[p.id];
-  return `<li><b>${esc(p.name)}</b><span>You: ${g?esc(g.t)+' '+fmt(g.price):'not bought'} · Real: ${p.real.sold?esc(p.real.team)+' '+fmt(p.real.price):'unsold'}</span></li>`}).join('');
+  return `<li><b>${esc(p.name)}</b><span>You: ${g?esc(g.t)+' '+fmt(g.price):'not bought'} · Real: ${p.real.sold?fmt(p.real.price):'unsold'}</span></li>`}).join('');
 }
 function summary(){
- return 'IPL auction squads\n\n'+S.teams.map(t=>`${t.name} (${t.squad.length} players, ${fmt(t.start-t.purse)} spent, ${fmt(t.purse)} left)\n`+
+ return 'Auction House squads (unofficial fan game)\n\n'+S.teams.map(t=>`${t.name} (${t.squad.length} players, ${fmt(t.start-t.purse)} spent, ${fmt(t.purse)} left)\n`+
   t.squad.slice().sort((a,b)=>b.price-a.price).map(x=>`- ${P[x.pid].name} (${ROLE[P[x.pid].role]}${P[x.pid].os?', overseas':''}): ${x.price?fmt(x.price):'kept'}${x.how==='ret'&&x.price?', retained':x.how==='rtm'?', RTM':''}`).join('\n')).join('\n\n');
 }
 // Inside the Android app the copy goes through the "Native" channel; in a browser it falls back to the clipboard.

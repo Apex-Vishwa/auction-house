@@ -2,7 +2,7 @@
 // Both travel as room "presence", which anyone admitted to the page may set and newcomers receive at once.
 // The state is packed small because one person's presence may hold at most 4 KB.
 const PAGE_URL=location.origin+location.pathname.replace(/index\.html$/,'');
-const NKEY='ipl-room-seat',NICK='ipl-nick';
+const NKEY='ah-room-seat',NICK='ah-nick';
 let NET=null; // null when playing on one phone; otherwise {host,code,cid,nm,room,...}
 let netRoom=null;
 const isGuest=()=>!!NET&&!NET.host;
@@ -260,7 +260,7 @@ function renderLobby(){
  $('lbTitle').textContent=host?'Your room is open':'You\'re in the room';
  $('lbHint').textContent=me?(host?'Start when your friends have picked their teams. Keep this page open: your phone runs the auction.':'You have '+me+'. The host will start the auction.'):'Tap the team you want to bid for.';
  setHtml($('lbTeams'),FR.map(f=>{const x=S.seats[f.s],away=x&&(host?seatAway(x.cid):x.away),my=f.s===me,busy=x&&!away&&!my;
-  return `<button class="ltile${my?' my':''}" data-seat="${f.s}" aria-pressed="${my}" ${busy?'disabled':''} style="--tb:${f.c};--tc:${txt(f.c)}"><b>${f.s}</b><span>${my?'You':busy?esc(x.nm):'Free'}</span></button>`}).join(''));
+  return `<button class="ltile${my?' my':''}" data-seat="${f.s}" aria-pressed="${my}" ${busy?'disabled':''} style="--tb:${f.c};--tc:${txt(f.c)}"><b>${crest(f)}${f.s}</b><span>${my?'You':busy?esc(x.nm):'Free'}</span></button>`}).join(''));
 }
 function takeSeat(s){
  $('lbErr').textContent='';
