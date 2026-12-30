@@ -1,7 +1,8 @@
 // Online rooms. The host's page runs the auction and shares its state; everyone else sends what they tap.
 // Both travel as room "presence", which anyone admitted to the page may set and newcomers receive at once.
 // The state is packed small because one person's presence may hold at most 4 KB.
-const PAGE_URL=location.origin+location.pathname.replace(/index\.html$/,'');
+// Inside the Android app the page has a private address, so invites point at the website.
+const PAGE_URL=location.host==='appassets.androidplatform.net'?'https://apex-vishwa.github.io/auction-house/':location.origin+location.pathname.replace(/index\.html$/,'');
 const NKEY='ah-room-seat',NICK='ah-nick';
 let NET=null; // null when playing on one phone; otherwise {host,code,cid,nm,room,...}
 let netRoom=null;
@@ -268,7 +269,7 @@ function takeSeat(s){
  else setWant(NET.want===s?'':s);
 }
 async function copyText(t,btn,label){
- let ok=true;try{await navigator.clipboard.writeText(t)}catch(e){ok=false}
+ let ok=true;try{if(window.Native)Native.postMessage('copy:'+t);else await navigator.clipboard.writeText(t)}catch(e){ok=false}
  btn.textContent=ok?'Copied':'Hold the text to copy';setTimeout(()=>btn.textContent=label,2200);
 }
 function hashJoin(){
