@@ -451,7 +451,7 @@ function renderResults(){
 function renderStrength(){
  const rows=S.teams.map(t=>({t,s:teamStrength(t,S.cfg.minSquad)})).sort((a,b)=>b.s.overall-a.s.overall||(b.s.bat+b.s.bowl)-(a.s.bat+a.s.bowl));
  const w=rows[0];
- $('rWin').innerHTML=w&&w.s.overall?`<div class="winner" style="--tb:${w.t.c};--tc:${txt(w.t.c)}">${crest(w.t,"wm")}<span class="eyebrow">Strongest squad</span><b>${esc(w.t.name)}</b><span class="wn">${w.s.overall}<small>/100</small></span></div>`:'<p class="note">No squads to rate yet.</p>';
+ $('rWin').innerHTML=w&&w.s.overall?`<div class="winner" style="--tb:${w.t.c};--tc:${txt(w.t.c)}"><span class="eyebrow">Strongest squad</span><b>${esc(w.t.name)}</b><span class="wn">${w.s.overall}<small>/100</small></span></div>`:'<p class="note">No squads to rate yet.</p>';
  $('rStr').innerHTML=rows.map((r,i)=>{const s=r.s,bar=(l,v,c)=>`<span class="sl">${l}</span><span class="sbar"><i style="width:${v}%;background:${c}"></i></span><span class="sv">${v}</span>`;
   return `<div class="srow"><div class="sh2"><span class="rk">${i+1}</span>${chip(r.t)}<span class="sn">${esc(r.t.name)}</span><b class="so">${s.overall}</b></div>
    <div class="sg">${bar('Batting',s.bat,'var(--blue)')}${bar('Bowling',s.bowl,'var(--cyan)')}${bar('Balance',s.bal,'var(--green)')}</div></div>`}).join('');
