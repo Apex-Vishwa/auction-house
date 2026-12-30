@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="A free fan-made cricket auction game. Create a room, share the 6-digit code and bid against your friends.">
+<title>Auction House</title>
+<link rel="preload" href="fonts/BarlowCondensed-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <h1 class="brand"><span class="mark"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="6" width="17" height="8" rx="2" transform="rotate(-35 11 10)" fill="#1a1200"/><rect x="13" y="13" width="4" height="16" rx="2" transform="rotate(-35 15 21)" fill="#1a1200"/><rect x="3" y="26" width="16" height="4" rx="2" fill="#1a1200"/></svg></span><span class="bt">Auction<small>House</small></span></h1>
+ <span class="live" id="livePill" hidden><i></i>LIVE</span>
+ <span class="sp"></span>
+ <button id="bSet" class="ghost gear" aria-label="Settings">⚙</button>
+ <button id="bFinish" class="ghost" aria-label="Finish auction" hidden>Finish</button>
+</div></header>
+
+<div id="netBan" class="netban" role="status" hidden></div>
+<main>
+<!-- SETUP -->
+<section id="setup">
+ <div class="hero band"><div class="wrap">
+  <div class="heroTxt">
+   <span class="eyebrow">Fan-made auction simulator</span>
+   <h2>Run your own <em>IPL</em> player auction</h2>
+   <p>Open a room and bid with friends on their own phones, or play on one screen. Real rules, real bid steps, 289 players.</p>
+   <div class="feats"><span><i class="ic">👥</i>2 to 10 teams</span><span><i class="ic">🤝</i>Right to Match</span><span><i class="ic">⏱</i>Countdown + undo</span><span><i class="ic">🔑</i>6-digit room codes</span></div>
+  </div>
+  <svg class="paddle" viewBox="0 0 400 300" aria-hidden="true">
+   <defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs>
+   <path d="M30 0 L120 300 M370 0 L280 300" stroke="url(#lg)" stroke-width="70"/>
+   <ellipse cx="200" cy="282" rx="170" ry="14" fill="#111936" opacity=".16"/>
+   <g transform="rotate(-10 130 160)"><rect x="118" y="160" width="18" height="110" rx="8" fill="#c9a46a"/><rect x="60" y="40" width="134" height="134" rx="67" fill="#f2c200"/><rect x="60" y="40" width="134" height="134" rx="67" fill="none" stroke="#1b3f8b" stroke-width="8"/><text x="127" y="122" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="50" fill="#1b3f8b">CSK</text></g>
+   <g transform="rotate(12 280 160)"><rect x="268" y="170" width="18" height="100" rx="8" fill="#c9a46a"/><rect x="210" y="58" width="128" height="128" rx="64" fill="#0b4ea2"/><rect x="210" y="58" width="128" height="128" rx="64" fill="none" stroke="#d1ab3e" stroke-width="8"/><text x="274" y="137" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="52" fill="#fff">MI</text></g>
+   <g transform="translate(150 196) rotate(-6)"><rect width="104" height="46" rx="10" fill="#ffc53d"/><text x="52" y="33" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="800" font-size="30" fill="#1a1200">SOLD</text></g>
+  </svg>
+ </div></div>
+
+ <div class="band" id="online"><div class="wrap">
+  <h3 class="sh">Play online with friends</h3>
+  <label class="nick">Your name<input id="nNick" maxlength="14" autocomplete="off" placeholder="So friends know who is bidding"></label>
+  <div class="onl">
+   <div class="panel"><b>Create a room</b><p>You get a 6-digit code and an invite link to send.</p><button type="button" class="bigbtn" id="bCreate">Create room</button></div>
+   <form class="panel" id="joinForm"><b>Join a room</b><p>Type the code your friend sent you.</p><div class="jrow"><input id="nCode" inputmode="numeric" maxlength="7" autocomplete="off" placeholder="6-digit code" aria-label="6-digit room code"><button type="submit" class="bigbtn">Join</button></div></form>
+  </div>
+  <div class="netmsg" id="netMsg" role="status"></div>
+ </div></div>
+
+ <div class="band"><div class="wrap">
+  <h3 class="sh">Or play on this phone</h3>
+  <h3 class="sh"><span>1</span>Choose a format</h3>
+  <div class="presets">
+   <button class="preset" id="pFull"><i class="pi">★</i><b>Mega auction</b><span>2025 rules: ₹120 Cr purse, up to 6 retentions, Right to Match</span></button>
+   <button class="preset" id="pMini"><i class="pi">◆</i><b>Mini auction</b><span>The December 2026 Goa auction: real squads, purses and player list</span></button>
+   <button class="preset" id="pQuick"><i class="pi">⚡</i><b>Quick game</b><span>₹60 Cr purse, no retentions, 11 to 15 players</span></button>
+  </div>
+ </div></div>
+
+ <div class="band"><div class="wrap grid2">
+  <div>
+   <h3 class="sh"><span>2</span>Franchises</h3>
+   <div id="frList"></div>
+  </div>
+  <div>
+   <h3 class="sh"><span>3</span>Rules</h3>
+   <div class="fields panel">
+    <label>Purse per team (₹ Cr)<input id="fPurse" type="number" min="20" max="300" step="5" inputmode="numeric"></label>
+    <label>Seconds before the hammer<input id="fTimer" type="number" min="0" max="60" step="1" inputmode="numeric"></label>
+    <label>Minimum squad<input id="fMin" type="number" min="1" max="25" inputmode="numeric"></label>
+    <label>Maximum squad<input id="fMax" type="number" min="5" max="25" inputmode="numeric"></label>
+    <label>Overseas allowed<input id="fOs" type="number" min="0" max="25" inputmode="numeric"></label>
+    <label>Player pool<select id="fPool"><option value="all">All players</option><option value="100">Top 100</option><option value="70">Top 70</option><option value="40">Top 40</option></select></label>
+    <label class="check"><input id="fRetain" type="checkbox"> Retentions before the auction (up to 6 per team)</label>
+    <label class="check"><input id="fRtm" type="checkbox"> Right to Match cards</label>
+    <label class="check"><input id="fShuffle" type="checkbox"> Shuffle the order inside each set</label>
+    <label class="check"><input id="fSound" type="checkbox"> Sounds</label>
+   </div>
+   <p class="hint">Timer 0 means you call the hammer yourself.</p>
+   <div class="err" id="setupErr" role="alert"></div>
+   <p class="note" id="poolHint"></p>
+   <details class="more"><summary>How the rules work</summary>
+    <p class="note">Mini auction: no retentions or Right to Match, as in the real one. Teams start from their squads and purses before the December 16, 2026 auction, the pool is the players in that auction, and base prices are the real ones for players who were sold. Mega auction rules used: ₹120 Cr purse; up to 6 retentions or Right to Match cards in total, at most 5 capped and 2 uncapped; retention costs of ₹18, 14, 11, 18 and 14 Cr for capped players and ₹4 Cr for uncapped ones; bid steps of ₹5 L up to ₹1 Cr, ₹10 L to ₹2 Cr, ₹20 L to ₹5 Cr, then ₹25 L; 18 to 25 players with at most 8 from overseas. Each team keeps ₹30 L for every slot it still needs. Each player's old team is their IPL 2027 franchise. Base prices, ratings and capped status are this game's own estimates.</p>
+   </details>
+   <p class="note">An unofficial fan game for fun. It is not made by, or connected to, the IPL, the BCCI, any franchise or any player. Team names are used only to describe the teams; no official logos are used. Player pictures are illustrations.</p>
+  </div>
+ </div></div>
+ <div class="cta"><div class="wrap"><button class="go" id="bStart">Start the auction</button></div></div>
+</section>
+
+<!-- LOBBY -->
+<section id="lobby" hidden>
+ <div class="rhead band"><div class="wrap">
+  <h2 id="lbTitle">Your room is open</h2>
+  <div class="codebox"><span class="lbl">Room code</span><b id="lbCode"></b><span class="lnk" id="lbLink"></span></div>
+  <div class="rbtns"><button class="ghost" id="lbCopyCode">Copy code</button><button class="ghost" id="lbCopyLink">Copy invite link</button></div>
+  <p class="rhint">The code and link stop working when the auction ends.</p>
+ </div></div>
+ <div class="band"><div class="wrap">
+  <h3 class="sh">Pick a team</h3>
+  <p class="rhint" id="lbHint"></p>
+  <div class="lteams" id="lbTeams"></div>
+  <div class="fields panel">
+   <label>Format<select id="lbFmt"><option value="real">Mega auction</option><option value="mini">Mini auction</option><option value="quick">Quick game</option><option value="custom">My own rules</option></select></label>
+   <label>Teams in the auction<select id="lbFill"><option value="0">Friends only</option><option value="4">At least 4, computer fills the rest</option><option value="6">At least 6, computer fills the rest</option><option value="8">At least 8, computer fills the rest</option><option value="10">All 10, computer fills the rest</option></select></label>
+  </div>
+  <div class="err" id="lbErr" role="alert"></div>
+  <div class="rbtns"><button class="bigbtn hostonly" id="lbStart">Start the auction</button><button class="ghost" id="lbLeave">Leave room</button></div>
+ </div></div>
+</section>
+
+<!-- RETAIN -->
+<section id="retain" hidden>
+ <div class="rhead band"><div class="wrap">
+  <span class="eyebrow">Before the auction</span>
+  <h2>Retentions</h2>
+  <p class="rhint">Each franchise can keep up to six of its own players: at most five capped and two uncapped. Capped players cost ₹18, 14, 11, 18 and 14 Cr in turn and uncapped ones cost ₹4 Cr each, taken from the purse. Every slot you don't use becomes a Right to Match card. Computer teams have already picked.</p>
+  <div class="rbtns hostonly"><button class="bigbtn" id="bRetGo">Confirm and start the auction</button><button class="ghost" id="bRetBack">Back to setup</button></div>
+ </div></div>
+ <div class="band"><div class="wrap"><div class="rgrid" id="rgrid"></div></div></div>
+</section>
+
+<!-- NOMINATE -->
+<section id="nominate" hidden>
+ <div class="rhead band"><div class="wrap">
+  <span class="eyebrow">Accelerated round</span>
+  <h2 id="nTitle">Accelerated round</h2>
+  <p class="rhint" id="nHint"></p>
+  <div class="ntop" id="nCount"></div>
+  <div class="rbtns hostonly"><button class="bigbtn" id="bNomGo">Start the accelerated round</button><button class="ghost" id="bNomEnd">Skip it and see the final squads</button></div>
+ </div></div>
+ <div class="band"><div class="wrap"><ul class="nlist" id="nlist"></ul></div></div>
+</section>
+
+<!-- ROOM -->
+<section id="room" hidden>
+ <div class="stage band"><div class="wrap">
+  <div class="lot" id="lot"></div>
+  <div class="pad"><h3 class="sh">Teams</h3><div class="tiles" id="tiles"></div></div>
+ </div></div>
+ <div class="band sec"><div class="wrap twocol">
+  <div><h3 class="sh">Squads <small id="sqNote"></small></h3><div class="squads" id="squads"></div></div>
+  <div><h3 class="sh">Up next</h3><ul class="upnext" id="upnext"></ul></div>
+ </div></div>
+ <div class="band sec" style="padding-top:0"><div class="wrap">
+  <h3 class="sh">Sales so far <small id="logNote"></small></h3><ul class="log" id="log"></ul>
+ </div></div>
+</section>
+
+<!-- RESULTS -->
+<section id="results" hidden>
+ <div class="rhead band"><div class="wrap">
+  <span class="eyebrow">Full time</span>
+  <h2 id="rTitle">Auction complete</h2>
+  <p class="rhint" id="rExp" hidden>This room is closed. Its code and invite link have expired.</p>
+  <div class="stats" id="rStats"></div>
+  <div class="rbtns">
+   <button class="bigbtn" id="bCopy">Copy the squads</button>
+   <button class="ghost" id="bBack">Back to the auction room</button>
+   <button class="ghost" id="bNew">Start a new auction</button>
+  </div>
+  <div class="note copy" id="copyMsg" role="status"></div>
+ </div></div>
+ <div class="band sec"><div class="wrap">
+  <h3 class="sh">Team strength <small>batting, bowling and balance, out of 100</small></h3>
+  <div id="rWin"></div>
+  <div class="str panel" id="rStr"></div>
+  <details class="more"><summary>How is this worked out?</summary><p class="note">Each team's best XI is picked from its squad (one keeper, four bowlers, at most four overseas players, then the best of the rest). Batting is the average of the best seven batting values and bowling the average of the best five bowling values; all-rounders count for both, a little less. Balance rewards a sensible mix of roles and a full squad. Overall is 40% batting, 40% bowling and 20% balance.</p></details>
+ </div></div>
+ <div class="band sec" id="rSeasonWrap" style="padding-top:0"><div class="wrap">
+  <h3 class="sh">Season <small>a quick simulated season</small></h3>
+  <div id="rSeason"></div>
+ </div></div>
+ <div class="band sec"><div class="wrap">
+  <h3 class="sh">Money spent <small>out of each purse</small></h3>
+  <div class="bars panel" id="rBars"></div>
+ </div></div>
+ <div class="band sec" id="rRealWrap" style="padding-top:0" hidden><div class="wrap">
+  <h3 class="sh">Against the real auction <small>the 20 priciest real buys, and what your auction did</small></h3>
+  <ul class="log" id="rReal"></ul>
+ </div></div>
+ <div class="band sec" style="padding-top:0"><div class="wrap">
+  <h3 class="sh">Final squads</h3>
+  <div class="squads" id="rSquads"></div>
+ </div></div>
+</section>
+</main>
+<div id="bidbar" class="bidbar" hidden></div>
+
+<!-- SETTINGS -->
+<div id="settings" class="sheet" role="dialog" aria-modal="true" aria-labelledby="stTitle" hidden>
+ <div class="sheetin">
+  <div class="sheethd"><h2 id="stTitle">Settings</h2><button id="stClose" class="ghost" aria-label="Close settings">Done</button></div>
+  <section class="stcard"><h3>Sound and buzz</h3>
+   <label class="check"><input id="stSound" type="checkbox"> Sounds (gavel, going once and twice, bid click)</label>
+   <label class="check"><input id="stVib" type="checkbox"> Phone vibration when a bid is placed</label>
+  </section>
+  <section class="stcard"><h3>Auction</h3>
+   <div class="fields">
+    <label>Bid timer for new auctions<select id="stTimer"><option value="0">Default for each format</option><option value="10">10 seconds</option><option value="15">15 seconds</option><option value="20">20 seconds</option></select></label>
+    <label>Computer difficulty<select id="stDiff"><option value="easy">Easy: computer stops bidding early</option><option value="normal">Normal</option><option value="hard">Hard: computer fights for players</option></select></label>
+   </div>
+   <div class="fields" style="margin-top:14px"><label>Computer bidding speed<select id="stSpeed"><option value="fast">Fast</option><option value="normal">Normal</option></select></label></div>
+   <p class="hint">Online rooms always use normal speed, so friends have time to tap. The timer is used the next time you pick a format on the setup screen. Difficulty applies from the next player.</p>
+  </section>
+  <section class="stcard"><h3>Saved game</h3>
+   <p class="hint" id="stSaved"></p>
+   <button id="stClear" class="soft">Clear saved auction</button>
+  </section>
+  <section class="stcard"><h3>About</h3>
+   <p><b>Auction House</b> <span id="stVer"></span></p>
+   <p class="hint">An unofficial fan game. Friends in an online room see your name and your bids.</p>
+   <details class="priv"><summary>Privacy policy</summary><h4>Auction House: privacy policy</h4>
+<p>Last updated: 30 December 2026</p>
+
+<h5>What the app collects</h5>
+<p>The game has no ads, no analytics and no tracking. Playing on one phone sends nothing. In an online room, the name you type, your team and your bids are sent live to everyone in that room, through Google Firebase. They are removed when people leave the room. Firebase gives each browser an anonymous ID and may log its internet address.</p>
+
+<h5>What stays on your device</h5>
+<p>Your auction in progress (franchise names, who is bidding, squads and purses) is saved on your device so you can carry on later. In an online room, the host's auction is also shown live to the people in the room. Uninstalling the app, or choosing "Start a new auction", removes it.</p>
+
+<h5>Sharing</h5>
+<p>When you tap "Copy the squads", the squads are copied to your clipboard. Where you paste them is up to you.</p>
+
+<h5>Children</h5>
+<p>In an online room, use a nickname rather than a full name.</p>
+
+<h5>Not affiliated</h5>
+<p>Auction House is an unofficial fan game. It is not made by, or connected to, the IPL, the BCCI, any franchise or any player. Player pictures are illustrations.</p>
+
+<h5>Changes and contact</h5>
+<p>If this policy changes, the new version will be posted at this address with a new date. Questions: use the contact email on the app's Google Play page.</p>
+</details>
+  </section>
+ </div>
+</div>
+
+<script src="players/manifest.js"></script>
+<script src="players/faces.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/styles.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/config.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/net.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

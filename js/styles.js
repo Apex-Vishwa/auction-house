@@ -1,0 +1,226 @@
+// Batting hand and bowling type for each player, shown on the player card.
+// Line format:  Name|batting hand|bowling type   (hand: R or L; bowling type may be empty)
+// Bowling codes: RF right-arm fast, RFM right-arm fast-medium, RM right-arm medium,
+//   LF left-arm fast, LFM left-arm fast-medium, OB off spin, LB leg spin,
+//   SLA left-arm orthodox, LC left-arm wrist spin.
+// Players missing from this list simply show their role (and Fast/Spin bowler for bowlers).
+// These were filled in from general cricket knowledge, so please check them and edit freely.
+const STY_RAW=`Jasprit Bumrah|R|RF
+Virat Kohli|R|
+Shubman Gill|R|
+Rashid Khan|R|LB
+Abhishek Sharma|L|
+Suryakumar Yadav|R|
+Heinrich Klaasen|R|
+Rohit Sharma|R|
+Hardik Pandya|R|RFM
+Jos Buttler|R|
+Yashasvi Jaiswal|L|
+Rishabh Pant|L|
+Shreyas Iyer|R|
+Pat Cummins|R|RF
+Nicholas Pooran|L|
+KL Rahul|R|
+Arshdeep Singh|L|LFM
+Sai Sudharsan|L|
+Ravindra Jadeja|L|SLA
+Sanju Samson|R|
+Sunil Narine|L|OB
+Kagiso Rabada|L|RF
+Josh Hazlewood|L|RFM
+Varun Chakaravarthy|R|LB
+Kuldeep Yadav|L|LC
+Phil Salt|R|
+Axar Patel|L|SLA
+Cameron Green|R|RFM
+Ruturaj Gaikwad|R|
+Tilak Varma|L|
+Ben Stokes|L|RFM
+Jofra Archer|R|RF
+Mohammad Siraj|R|RF
+Trent Boult|R|LF
+Ishan Kishan|L|
+Noor Ahmad|L|LC
+Matheesha Pathirana|R|RF
+Rinku Singh|L|
+Yuzvendra Chahal|R|LB
+Marco Jansen|L|LF
+Vaibhav Sooryavanshi|L|
+Quinton de Kock|L|
+Aiden Markram|R|
+Tim David|R|
+Shivam Dube|L|RM
+Mohammed Shami|R|RF
+Riyan Parag|R|
+Will Jacks|R|OB
+Dewald Brevis|R|
+Tristan Stubbs|R|
+Rajat Patidar|R|
+Marcus Stoinis|R|RFM
+Josh Inglis|R|
+Prabhsimran Singh|R|
+Prasidh Krishna|R|RF
+Ravi Bishnoi|R|LB
+Washington Sundar|L|OB
+Glenn Phillips|R|OB
+Sam Curran|L|LFM
+Mitchell Santner|L|SLA
+Rachin Ravindra|L|SLA
+David Miller|L|
+Ryan Rickelton|L|
+Dhruv Jurel|R|
+Priyansh Arya|L|
+Bhuvneshwar Kumar|R|RFM
+Krunal Pandya|L|SLA
+Nitish Kumar Reddy|R|RM
+Shashank Singh|R|
+Jason Holder|R|RFM
+Azmatullah Omarzai|R|RFM
+Ayush Mhatre|R|
+Venkatesh Iyer|L|RM
+Jitesh Sharma|R|
+Finn Allen|R|
+Shimron Hetmyer|L|
+Harshal Patel|R|RFM
+Harshit Rana|R|RF
+Lungi Ngidi|R|RF
+Sonny Baker|R|RF
+Devdutt Padikkal|L|
+Ashutosh Sharma|R|
+Ayush Badoni|R|
+Romario Shepherd|R|RFM
+Anrich Nortje|R|RF
+Nathan Ellis|R|RF
+Angkrish Raghuvanshi|R|
+Nehal Wadhera|L|
+Shai Hope|R|
+Sherfane Rutherford|L|
+Rahul Tewatia|L|LB
+Khaleel Ahmed||LF
+Deepak Chahar|R|RFM
+Mayank Yadav|R|RF
+Nahid Rana||RF
+Rovman Powell|R|
+Jamie Overton|R|RF
+Shardul Thakur|R|RFM
+Avesh Khan|R|RF
+Akash Deep|R|RFM
+Kyle Jamieson|R|RFM
+Dushmantha Chameera|R|RF
+Xavier Bartlett|R|RF
+Brydon Carse|R|RF
+Shamar Joseph|R|RF
+Akeal Hosein|L|SLA
+Sarfaraz Khan|R|
+Dan Lawrence|R|
+Mahli Beardman||RF
+T Natarajan|L|LFM
+Yash Dayal|L|LFM
+Sandeep Sharma|R|RFM
+Anshul Kamboj|R|RFM
+Digvesh Rathi||LB
+Spencer Johnson|L|LF
+Nuwan Thushara|R|RF
+Jacob Duffy|R|RFM
+Nandre Burger|L|LF
+R Sai Kishore|L|SLA
+Corbin Bosch|R|RF
+Ramandeep Singh|R|RM
+Abdul Samad|R|
+Nitish Rana|L|OB
+Mukesh Kumar|R|RFM
+Tushar Deshpande|R|RFM
+Vaibhav Arora|R|RFM
+Eshan Malinga||RF
+Prithvi Shaw|R|
+Vipraj Nigam|R|LB
+Ashwani Kumar|L|LFM
+Tom Curran|R|RFM
+Rahul Chahar|R|LB
+Suyash Sharma|R|LB
+Mohsin Khan|L|LFM
+Naman Dhir|R|OB
+Abishek Porel|L|
+Jordan Cox|R|
+Tom Banton|R|
+Tim Seifert|R|
+Cooper Connolly|L|SLA
+Ben Dwarshuis|L|LFM
+Harpreet Brar|L|SLA
+Aniket Verma|L|
+Manish Pandey|R|
+Rahul Tripathi|R|
+Urvil Patel|R|
+Prashant Veer|L|SLA
+Sameer Rizvi|R|
+Donovan Ferreira|R|
+Dasun Shanaka|R|RFM
+James Coles|L|SLA
+Nathan Smith|R|RFM
+Richard Gleeson|R|RFM
+Musheer Khan|R|SLA
+Mukesh Choudhary|L|LFM
+Kumar Kushagra|R|
+Anuj Rawat|L|
+Kartik Tyagi|R|RFM
+Jaydev Unadkat|L|LFM
+Shahrukh Khan|R|
+Mayank Agarwal|R|
+Connor Esterhuizen|R|
+Deepak Hooda|R|OB
+Karun Nair|R|
+Devon Conway|L|
+Rahmanullah Gurbaz|R|
+Maheesh Theekshana|R|OB
+Mujeeb Ur Rahman|R|OB
+Allah Ghazanfar|R|OB
+Wiaan Mulder|L|RFM
+Will Sutherland|R|RFM
+Umran Malik|R|RF
+Kuldeep Sen|R|RF
+Shivam Mavi|R|RF
+Billy Stanlake||LF
+Kwena Maphaka|L|LF
+Mayank Markande|R|LB
+Duan Jansen|L|LFM
+Shamar Springer|R|RFM
+Keemo Paul|R|RFM
+Mahipal Lomror|L|SLA
+Gurjapneet Singh||LF
+Jayant Yadav|R|OB
+Shreyas Gopal|R|LB
+Zeeshan Ansari|R|LB
+Auqib Dar|R|RFM
+Harsh Dubey|L|SLA
+Shahbaz Ahmed|L|SLA
+Arjun Tendulkar|L|LFM
+Mohd Arshad Khan|L|LFM
+Manav Suthar|L|SLA
+Anukul Roy|L|SLA
+Vyshak Vijaykumar|R|RFM
+Yash Thakur|R|RFM
+Gurnoor Brar|R|RFM
+Praful Hinge|L|LFM
+Krains Fuletra|L|SLA
+Vicky Ostwal|L|SLA
+Rasikh Dar|R|RFM
+Raghu Sharma|L|SLA
+Prashant Solanki|R|LB
+Sushant Mishra|L|LFM
+Manimaran Siddharth|L|SLA
+Prince Yadav|R|RF
+Raj Limbani|R|RFM
+Vishnu Vinod|R|
+Salil Arora|L|
+Smaran Ravichandran|L|
+Ravi Singh|L|`;
+const BOWL_TYPE={RF:'Right-arm fast',RFM:'Right-arm fast-medium',RM:'Right-arm medium',LF:'Left-arm fast',LFM:'Left-arm fast-medium',OB:'Off spin',LB:'Leg spin',SLA:'Left-arm orthodox',LC:'Left-arm wrist spin'};
+const STY={};
+STY_RAW.split('\n').forEach(l=>{const[n,h='',b='']=l.split('|');STY[n.trim()]={hand:h.trim(),bowl:b.trim()}});
+// What to show under the role on the player card, e.g. "Left-arm fast" or "Right-hand bat · Off spin".
+function playerType(p){
+ const s=STY[p.name]||{},bw=BOWL_TYPE[s.bowl]||'',hd=s.hand==='R'?'Right-hand bat':s.hand==='L'?'Left-hand bat':'';
+ if(p.role==='BOWL')return bw||(p.spin?'Spin bowler':'Fast bowler');
+ if(p.role==='AR')return[hd,bw].filter(Boolean).join(' · ');
+ return hd;
+}
