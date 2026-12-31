@@ -31,7 +31,7 @@ const freshForm=()=>({preset:'real',...PRESETS.real,...(ST.timer?{timer:ST.timer
  sel:{CHE:true,MUM:true,BLR:true,KOL:true},names:Object.fromEntries(FR.map(f=>[f.s,f.n])),ai:{BLR:true,KOL:true}});
 let S={phase:'setup',form:freshForm()};
 let callKey='',left=0,hold=false,stampT=0,aiT=0,rtmT=0,finishArm=0,newArm=0;
-const PHASES=['setup','lobby','retain','nominate','room','results'];
+const PHASES=['setup','lobby','retain','nominate','room','lineup','results'];
 
 function save(){
  if(isGuest())return;
@@ -39,13 +39,14 @@ function save(){
  try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
 function show(){
  for(const id of PHASES)$(id).hidden=S.phase!==id;
- $('bFinish').hidden=!(S.phase==='room'||S.phase==='nominate');$('livePill').hidden=S.phase!=='room';document.body.dataset.phase=S.phase;$('bidbar').hidden=S.phase!=='room';
+ $('bFinish').hidden=!(S.phase==='room'||S.phase==='nominate'||S.phase==='lineup'&&isGuest());$('livePill').hidden=S.phase!=='room';document.body.dataset.phase=S.phase;$('bidbar').hidden=S.phase!=='room';
  if(!finishArm)$('bFinish').textContent=isGuest()?'Leave':'Finish';
  if(S.phase==='lobby')renderLobby();
  if(S.phase==='setup')renderSetup();
  if(S.phase==='retain')renderRetain();
  if(S.phase==='nominate')renderNominate();
  if(S.phase==='room')renderRoom();
+ if(S.phase==='lineup')renderLineup();
  if(S.phase==='results')renderResults();
 }
 const T=()=>S.cfg.timer?Math.max(NET?7:0,S.round>0?Math.max(4,Math.round(S.cfg.timer*.6)):S.cfg.timer):0;
@@ -245,6 +246,19 @@ function renderTiles(){
    <span class="st">${t.squad.length}/${S.cfg.maxSquad} players · ${osCount(t)}/${S.cfg.maxOS} overseas</span></button>`}));
  renderBar();
 }
+// The host's buttons for which kind of player comes up next.
+const roleLeft=r=>{const f=l=>l.filter(id=>P[id].role===r).length;return f(S.queue.slice(S.idx+1))||f(S.rest)};
+function roleBar(){
+ if(isGuest())return '';
+ return `<div class="rolebar"><span>Who comes up next?</span><div>${['BAT','BOWL','WK','AR',''].map(r=>{const n=r?roleLeft(r):1,on=(S.role||'')===r;
+  return `<button data-role="${r}" aria-pressed="${on}" ${n?'':'disabled'}>${{BAT:'Batter',BOWL:'Bowler',WK:'Keeper',AR:'All-round'}[r]||'Any'}<small>${r?n+' left':'order'}</small></button>`}).join('')}</div></div>`;
+}
+function chooseRole(r){
+ if(isGuest()||S.phase!=='room'||!S.queue.length)return;
+ const fresh=hold&&S.cur&&S.cur.bid==null; // the next player is not on screen yet, so change that one too
+ pickRole(S,r,fresh?S.idx:S.idx+1);if(fresh)startPlayer(S,Math.random);
+ save();renderBar();renderUpNext();
+}
 // The BID button stays at the bottom of the screen, so it is never below the fold.
 function renderBar(){
  const bar=$('bidbar'),c=S.cur;bar.hidden=S.phase!=='room'||(!c&&!hold);if(bar.hidden)return;
@@ -256,7 +270,7 @@ function renderBar(){
   if(hold||!c||c.rtm)return `<button disabled style="${st}"><b>${esc(t.s)}</b><span>${c&&c.rtm&&!hold?'Right to Match':'Next player…'}</span></button>`;
   const r=check(S,i),lead=c.leader===i,pend=NET&&NET.pend;
   return `<button data-bid="${i}" class="${lead?'lead':''}" style="${st}" ${r.ok&&!pend?'':'disabled'}><b>${one&&r.ok?'BID '+fmt(r.amt):esc(t.s)}</b><span>${NET&&NET.late&&r.ok?'Someone was faster. Tap to bid again':pend?'Sending…':lead?'Highest bid':r.ok?(one?'for '+esc(t.s):'Bid '+fmt(r.amt)):r.why}</span></button>`}).join('')}</div>`;
- setHtml(bar,h);
+ setHtml(bar,h+roleBar());
 }
 const HOW={ret:'kept',rtm:'RTM'};
 function renderSquads(el,final){
@@ -400,7 +414,7 @@ $('bFinish').addEventListener('click',()=>{
  if(!finishArm){finishArm=setTimeout(()=>{finishArm=0;b.textContent=isGuest()?'Leave':'Finish';b.classList.remove('warn')},3000);b.textContent='Confirm';b.classList.add('warn');return}
  clearTimeout(finishArm);finishArm=0;b.textContent='Finish';b.classList.remove('warn');if(isGuest())leaveRoom();else finish();
 });
-function finish(){clearTimeout(aiT);clearTimeout(stampT);clearTimeout(rtmT);hold=false;S.phase='results';save();show();scrollTo(0,0)}
+function finish(){clearTimeout(aiT);clearTimeout(stampT);clearTimeout(rtmT);hold=false;openLineup()}
 
 /* ---------- accelerated round nominations ---------- */
 const nomLimit=()=>S.round===0?8:4;
@@ -441,7 +455,7 @@ function renderResults(){
  $('rStats').innerHTML=[[fmt(spent),S.cfg.format==='mini'?'spent at the auction':'spent, retentions included'],[sold.length,'players bought at the auction'],[remain,'players unsold or never called'],[top?fmt(top.price):'—',top?'top buy: '+esc(P[top.pid].name)+' to '+esc(S.teams[top.t].s):'no sales yet']]
   .map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
  $('rBars').innerHTML=S.teams.map(t=>{const mx=t.start,sp=mx-t.purse;return `<div class="brow"><span>${chip(t)}</span><span class="tr"><i style="width:${(mx?sp/mx*100:0).toFixed(1)}%;background:${t.c}"></i></span><span>${fmt(sp)}</span></div>`}).join('');
- renderSquads($('rSquads'),true);
+ renderSquads($('rSquads'),true);renderScores();
  renderStrength();renderSeason();
  renderReal();
  $('bBack').hidden=!!NET||(!S.cur&&!remain);$('rExp').hidden=!NET;
@@ -477,7 +491,7 @@ function renderSeason(){
 }
 $('results').addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b||b.disabled)return;
- if(b.id==='bSeason'||b.id==='bSeasonAgain'){S.season=simSeason(S.teams,Math.random,S.cfg.minSquad);save();renderSeason();$('rSeasonWrap').scrollIntoView()}
+ if(b.id==='bSeason'||b.id==='bSeasonAgain'){S.season=simSeason(S.teams,Math.random,S.cfg.minSquad);save();renderSeason();drawPic();$('rSeasonWrap').scrollIntoView()}
 });
 function renderReal(){
  const on=S.cfg.format==='mini';$('rRealWrap').hidden=!on;if(!on)return;
@@ -497,7 +511,8 @@ $('bCopy').addEventListener('click',async()=>{
   else{await navigator.clipboard.writeText(summary());$('copyMsg').textContent='Copied. Paste it into your group chat.'}
  }catch(e){$('copyMsg').textContent='Copying was blocked here. Select the squads below and copy them by hand.'}
 });
-$('bBack').addEventListener('click',()=>{S.season=null;S.phase='room';S.paused=!!S.cfg.timer;left=T();save();show();rtmAI()});
+function backToRoom(){S.season=null;S.phase='room';S.paused=!!S.cfg.timer;left=T();save();show();rtmAI()}
+$('bBack').addEventListener('click',backToRoom);
 $('bNew').addEventListener('click',()=>{
  const b=$('bNew');
  if(!newArm){newArm=setTimeout(()=>{newArm=0;b.textContent='Start a new auction';b.classList.remove('warn')},3000);b.textContent='Tap again to clear this auction';b.classList.add('warn');return}
@@ -513,7 +528,8 @@ window.appBack=function(){
  if(S.phase==='lobby'){$('lbLeave').click();return 'handled'}
  if(S.phase==='retain'&&!NET){$('bRetBack').click();return 'handled'}
  if(S.phase==='results'&&!$('bBack').hidden){$('bBack').click();return 'handled'}
- if(S.phase==='room'||S.phase==='nominate'){$('bFinish').click();return 'handled'}
+ if(S.phase==='lineup'&&!isGuest()&&!$('luBack').hidden){backToRoom();return 'handled'}
+ if(S.phase==='room'||S.phase==='nominate'||S.phase==='lineup'&&isGuest()){$('bFinish').click();return 'handled'}
  if(S.phase==='results'){return 'exit'}
  return 'exit';
 };
@@ -526,7 +542,7 @@ function stRender(){
  $('stTimer').value=String(ST.timer||0);$('stDiff').value=ST.diff;$('stSpeed').value=ST.speed;
  $('stVer').textContent='version '+APP_VERSION;
  const live=S.phase!=='setup';
- $('stSaved').textContent=live?'An auction is saved on this device ('+({lobby:'open room',retain:'retentions',nominate:'accelerated round',room:'live auction',results:'final squads'}[S.phase]||S.phase)+').':'No unfinished auction is saved.';
+ $('stSaved').textContent=live?'An auction is saved on this device ('+({lobby:'open room',retain:'retentions',nominate:'accelerated round',room:'live auction',lineup:'choosing line-ups',results:'final squads'}[S.phase]||S.phase)+').':'No unfinished auction is saved.';
  $('stClear').disabled=!live||!!NET;$('stClear').textContent='Clear saved auction';clearTimeout(clearArm);clearArm=0;
 }
 function stOpen(){
@@ -560,5 +576,4 @@ function loadSaved(){
  if(st&&st.phase&&st.form&&PHASES.includes(st.phase)){S=st;if(S.phase==='room'){S.paused=!!S.cfg.timer;left=T()}}
  applyBase(S.cfg&&S.cfg.format==='mini'?'mini':'mega');
 }
-loadSaved();if(!S.net)show();netInit();aiSchedule();rtmAI();
-
+// The page starts from the end of lineup.js, once everything is loaded.

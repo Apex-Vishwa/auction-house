@@ -28,6 +28,7 @@ function packState(){
   T:S.teams.map(t=>[t.s,clean(t.name,24),t.ai?1:seatAway(t.own)?2:0,t.own||'',t.who||'',t.purse,t.start,t.rtm.left,t.squad.map(x=>b36(x.pid,2)+b36(x.price,3)+HC[x.how]).join('')])};
  if(S.phase==='retain')o.re=S.teams.map(t=>packIds(S.ret[t.s]||[]));
  if(S.phase==='nominate')o.no=S.teams.map((t,i)=>packIds(S.noms[i]||[]));
+ if(S.phase==='lineup'||S.phase==='results')o.x=S.teams.map(t=>(t.xiOk?1:0)+(t.xi||Array(12).fill(null)).map(i=>i==null?'--':b36(i,2)).join(''));
  if(S.phase==='nominate')o.ca=packIds(accelCands(S));else o.cn=accelCands(S).length;
  if(S.phase==='room'){
   o.nq=packIds(S.queue.slice(S.idx+1,S.idx+7));o.rn=S.rest.length;
@@ -43,7 +44,7 @@ function packState(){
 }
 function unpackState(o){
  if(o.p==='lobby')return{phase:'lobby',form:S.form,fmt:FORMATS[o.fm]?o.fm:'real',fill:+o.fl||0,seats:Object.fromEntries(o.se.map(x=>[x[0],{cid:x[1],nm:clean(x[2],14),away:!!x[3]}]))};
- if(!['retain','nominate','room','results'].includes(o.p))throw Error('bad phase');
+ if(!['retain','nominate','room','lineup','results'].includes(o.p))throw Error('bad phase');
  const cf=o.cf.map(Number),s={phase:o.p,form:S.form,round:+o.r||0,idx:+o.i||0,paused:!!o.pa,idle:+o.id||0,unsold:[],rest:[],noms:{},ret:{},sets:[],log:[],cur:null,
   cfg:{format:o.f==='mini'?'mini':'mega',purse:cf[0],minSquad:cf[1],maxSquad:cf[2],maxOS:cf[3],timer:cf[4],rtm:!!cf[5],retain:true}};
  s.teams=o.T.slice(0,10).map(t=>{const f=FR.find(x=>x.s===t[0]);if(!f)throw Error('bad team');
@@ -53,6 +54,7 @@ function unpackState(o){
  s.queue=Array(Math.min(400,+o.ql||0)).fill(0);
  if(o.re)s.teams.forEach((t,i)=>s.ret[t.s]=unIds(o.re[i]));
  if(o.no)s.teams.forEach((t,i)=>s.noms[i]=unIds(o.no[i]));
+ if(o.x)s.teams.forEach((t,i)=>{const x=String(o.x[i]);t.xi=cut(x.slice(1),2).map(v=>v==='--'?null:unId(v));t.xiOk=x[0]==='1';if(!xiValid(t,t.xi))t.xi=Array(12).fill(null)});
  if(o.ca)s.rest=unIds(o.ca);
  s.candN=+o.cn||0;s.restN=+o.rn||0;
  if(o.nq)unIds(o.nq).forEach((id,k)=>s.queue[s.idx+1+k]=id);
@@ -161,7 +163,7 @@ function hostAct(cid,a){
   S.ret[t.s]=l;save();renderRetain();
  }else if(a.k==='nom'&&S.phase==='nominate'&&a.rd===S.round){
   const c=new Set(accelCands(S));S.noms[ti]=ids.filter(i=>c.has(i)).slice(0,nomLimit());save();renderNominate();
- }
+ }else if(a.k==='xi'&&S.phase==='lineup')hostXI(ti,a);
 }
 function startOnline(){
  const f=S.form,seats=S.seats,fmt=S.fmt,lobby=S,taken=FR.filter(x=>seats[x.s]&&!seatAway(seats[x.s].cid)).map(x=>x.s);
@@ -227,6 +229,7 @@ function applyState(st){
  if(S.phase==='lobby')renderLobby();
  else if(S.phase==='retain')renderRetain();
  else if(S.phase==='nominate')renderNominate();
+ else if(S.phase==='lineup')renderLineup();
  else if(S.phase==='results')renderResults();
  else{
   const c=S.cur,o=old.cur,sm=S.stamp;
@@ -295,7 +298,7 @@ function netInit(){
  $('bidbar').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-bid]'),bar=$('bidbar');
   if(!b||b.disabled||e.button||bar.scrollHeight>bar.clientHeight+1)return;bar._t=performance.now();doBid(+b.dataset.bid)});
  $('bidbar').addEventListener('click',e=>{if(e.detail&&performance.now()-($('bidbar')._t||-1e4)<900)return;const b=e.target.closest('button');if(!b||b.disabled)return;
-  if(b.dataset.bid!=null)doBid(+b.dataset.bid);else if(b.dataset.take)setWant(b.dataset.take)});
+  if(b.dataset.bid!=null)doBid(+b.dataset.bid);else if(b.dataset.take)setWant(b.dataset.take);else if(b.dataset.role!=null)chooseRole(b.dataset.role)});
  addEventListener('hashchange',hashJoin);
  let seat=null;try{seat=JSON.parse(sessionStorage.getItem(NKEY)||'null')}catch(e){}
  if(seat&&seat.code){if(S.net)S={phase:'setup',form:S.form};show();enterRoom(seat.code,seat);return}

@@ -7,8 +7,8 @@
 <meta name="description" content="A free fan-made cricket auction game. Create a room, share the 6-digit code and bid against your friends.">
 <title>Auction House</title>
 <link rel="preload" href="fonts/BarlowCondensed-800.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/fonts.css">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/fonts.css?v=2">
+<link rel="stylesheet" href="css/app.css?v=2">
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -132,7 +132,7 @@
   <h2 id="nTitle">Accelerated round</h2>
   <p class="rhint" id="nHint"></p>
   <div class="ntop" id="nCount"></div>
-  <div class="rbtns hostonly"><button class="bigbtn" id="bNomGo">Start the accelerated round</button><button class="ghost" id="bNomEnd">Skip it and see the final squads</button></div>
+  <div class="rbtns hostonly"><button class="bigbtn" id="bNomGo">Start the accelerated round</button><button class="ghost" id="bNomEnd">Skip it and pick the line-ups</button></div>
  </div></div>
  <div class="band"><div class="wrap"><ul class="nlist" id="nlist"></ul></div></div>
 </section>
@@ -152,6 +152,28 @@
  </div></div>
 </section>
 
+<!-- LINE-UPS -->
+<section id="lineup" hidden>
+ <div class="rhead band"><div class="wrap">
+  <span class="eyebrow">After the auction</span>
+  <h2>Pick your 11 + 1</h2>
+  <p class="rhint">Put eleven players in batting order, then add one impact player. Nobody can be picked twice, and at most four can be from overseas. A player scores most in the places that suit them.</p>
+  <div class="ntop" id="luState"></div>
+  <div class="rbtns hostonly"><button class="bigbtn" id="luGo">See the scores</button><button class="ghost" id="luBack">Back to the auction room</button></div>
+ </div></div>
+ <div class="band"><div class="wrap narrow">
+  <div class="lutabs" id="luTabs"></div>
+  <p class="note" id="luWatch" hidden>You're watching. The teams are choosing their line-ups.</p>
+  <div id="luEdit">
+   <div id="luHead"></div>
+   <div class="lubtns"><button class="soft" id="luFill">Fill the rest for me</button><button class="soft" id="luClear">Clear</button></div>
+   <ol class="lulist" id="luList"></ol>
+   <button class="bigbtn" id="luOk">Confirm this line-up</button>
+   <p class="note" id="luMsg" role="status"></p>
+  </div>
+ </div></div>
+</section>
+
 <!-- RESULTS -->
 <section id="results" hidden>
  <div class="rhead band"><div class="wrap">
@@ -167,10 +189,23 @@
   <div class="note copy" id="copyMsg" role="status"></div>
  </div></div>
  <div class="band sec"><div class="wrap">
+  <h3 class="sh">Line-up scores <small>11 + 1 players, out of 100</small></h3>
+  <div id="xWin"></div>
+  <div class="panel" id="xList"></div>
+  <details class="more"><summary>How is this scored?</summary><p class="note">Every player has a rating and a best range of batting places. In that range they score their full rating. They lose 7% for each place away from it, down to 55%. The impact player always scores in full. The total is the average of all twelve. A side loses 5 points without a wicketkeeper, and 3 points for each bowling option short of five. Ratings and best places are this game's own estimates, not official statistics.</p></details>
+ </div></div>
+ <div class="band sec" style="padding-top:0"><div class="wrap">
+  <h3 class="sh">Share your result</h3>
+  <div class="pic panel"><img id="picImg" alt="" width="1080" height="1350"><div>
+   <label class="nick">Team<select id="picTeam"></select></label>
+   <div class="rbtns"><button class="bigbtn" id="picShare" hidden>Share picture</button><a class="ghost" id="picSave">Save picture</a></div>
+   <p class="note" id="picMsg" role="status"></p></div></div>
+ </div></div>
+ <div class="band sec" style="padding-top:0"><div class="wrap">
   <h3 class="sh">Team strength <small>batting, bowling and balance, out of 100</small></h3>
   <div id="rWin"></div>
   <div class="str panel" id="rStr"></div>
-  <details class="more"><summary>How is this worked out?</summary><p class="note">Each team's best XI is picked from its squad (one keeper, four bowlers, at most four overseas players, then the best of the rest). Batting is the average of the best seven batting values and bowling the average of the best five bowling values; all-rounders count for both, a little less. Balance rewards a sensible mix of roles and a full squad. Overall is 40% batting, 40% bowling and 20% balance.</p></details>
+  <details class="more"><summary>How is this worked out?</summary><p class="note">This uses the first eleven players in each team's line-up. Batters away from their best places count for less. Batting is the average of the best seven batting values and bowling the average of the best five bowling values; all-rounders count for both, a little less. Balance rewards a sensible mix of roles and a full squad. Overall is 40% batting, 40% bowling and 20% balance.</p></details>
  </div></div>
  <div class="band sec" id="rSeasonWrap" style="padding-top:0"><div class="wrap">
   <h3 class="sh">Season <small>a quick simulated season</small></h3>
@@ -240,13 +275,15 @@
  </div>
 </div>
 
-<script src="js/engine.js"></script>
-<script src="js/styles.js"></script>
-<script src="js/sound.js"></script>
-<script src="js/config.js"></script>
-<script src="js/rooms.js"></script>
-<script src="js/net.js"></script>
-<script src="js/art.js"></script>
-<script src="js/app.js"></script>
+<script src="js/engine.js?v=2"></script>
+<script src="js/xi.js?v=2"></script>
+<script src="js/styles.js?v=2"></script>
+<script src="js/sound.js?v=2"></script>
+<script src="js/config.js?v=2"></script>
+<script src="js/rooms.js?v=2"></script>
+<script src="js/net.js?v=2"></script>
+<script src="js/art.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
+<script src="js/lineup.js?v=2"></script>
 </body>
 </html>

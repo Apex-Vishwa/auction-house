@@ -373,3 +373,33 @@ body[data-phase=room]{padding-bottom:150px}
 .unoff{background:#fff7e0;border-block:1px solid #f0dca0;color:#5c4300;font-size:13.5px;font-weight:600;padding:9px 0}
 .unoff .wrap{padding-inline:20px}
 .tile .tn{white-space:nowrap}.tile .crest{width:.8em;height:.96em;vertical-align:-.12em;margin-right:.2em}
+
+/* ---------- role buttons, line-ups and the result picture ---------- */
+.rolebar{max-width:900px;margin:8px auto 0}
+.rolebar>span{display:block;margin-bottom:4px;font-size:13px;font-weight:700;color:var(--mut)}
+.rolebar>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.rolebar button{min-height:46px;padding:2px;border:1.5px solid var(--line2);background:#fff;font-size:13.5px;font-weight:700;line-height:1.15;white-space:nowrap}
+.rolebar button small{display:block;color:var(--mut);font-size:12px}
+.rolebar button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}.rolebar button[aria-pressed=true] small{color:#fff}
+.rolebar button:disabled{opacity:.45}
+body[data-phase=room]{padding-bottom:230px}
+.wrap.narrow{max-width:680px}
+.lutabs{display:flex;gap:8px;flex-wrap:wrap}.lutabs:not(:empty){margin-bottom:14px}
+.lutabs button{padding:0 16px;background:var(--tb);color:var(--tc);font:800 18px var(--disp);opacity:.55}.lutabs button[aria-pressed=true]{opacity:1;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--blue)}
+.lubtns{display:flex;gap:10px;margin:14px 0}
+.lulist{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:8px}
+.lulist li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r2);background:var(--card)}
+.lulist li.empty{border-style:dashed;border-color:var(--line2)}
+.lulist .no,.xi .no{flex:none;width:36px;text-align:center;font:800 24px var(--disp);color:var(--blue)}
+.lulist .lw{flex:1;display:grid;gap:4px}.lulist small{color:var(--mut);font-size:13px}
+.lulist select,.pic select{width:100%;min-height:46px;padding:6px 10px;border:1.5px solid var(--line2);border-radius:var(--r1);background:var(--bg0);font-size:16px;font-weight:700;color:var(--ink)}
+.lulist .mv{display:grid;gap:4px;flex:none}.lulist .mv button{width:44px;min-height:40px;background:var(--surf2);font-size:13px}.lulist .mv button:disabled{opacity:.3}
+#luOk{width:100%;min-height:58px}#luOk:disabled{opacity:.5;box-shadow:none}
+.xi{border-bottom:1px solid var(--line)}.xi:last-child{border:0}
+.xi summary{display:flex;align-items:center;gap:10px;padding:12px 0;cursor:pointer;list-style:none}.xi summary::-webkit-details-marker{display:none}
+.xi .rk{font:800 18px var(--disp);color:var(--dim);width:18px}.xi .sn{flex:1;font-weight:700}.xi .so{font:800 26px var(--disp);color:var(--blue)}
+.xi ol{list-style:none;margin:0;padding:0 0 10px}.xi li{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.xi li>span{flex:1;font-weight:600}.xi li small{display:block;color:var(--mut);font-weight:500;font-size:13px}.xi .short{padding:0 0 10px}
+.pic{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:18px;align-items:start}.pic img{width:100%;height:auto;border-radius:var(--r1);box-shadow:var(--sh1)}
+a.ghost{display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r1);text-decoration:none}
+@media (max-width:600px){.pic{grid-template-columns:minmax(0,1fr)}}

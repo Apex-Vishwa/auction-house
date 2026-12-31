@@ -424,12 +424,12 @@ function startAccel(S,rng){
  const cands=accelCands(S),named=new Set();Object.values(S.noms).forEach(l=>l.forEach(id=>named.add(id)));
  const q=cands.filter(id=>named.has(id));
  S.rest=cands.filter(id=>!named.has(id));S.unsold=[];S.round++;
- S.queue=q;S.sets=[{code:'AR'+S.round,name:'Accelerated round '+S.round,from:0}];S.idx=0;S.noms={};
+ S.queue=q;S.sets=[{code:'AR'+S.round,name:'Accelerated round '+S.round,from:0}];S.idx=0;S.noms={};S.ord=S.lab=null;S.role='';
  if(q.length)startPlayer(S,rng);else S.cur=null;
 }
 
 /* ---------- squad strength and the simulated season ----------
-   Strength is out of 100. A team's best XI is picked from its squad (one keeper, four bowlers, at most four
+   Strength is out of 100. It uses the XI each team chose, or its best XI (one keeper, four bowlers, at most four
    overseas players, then the best of the rest). Batting is the average of the best seven batting values,
    bowling the average of the best five bowling values (all-rounders count for both, a little less).
    Balance rewards a sensible mix and a full squad. Overall = 40% batting, 40% bowling, 20% balance. */
@@ -444,9 +444,10 @@ function pickXI(squad){
  return xi;
 }
 function teamStrength(t,minSquad=11){
- const xi=pickXI(t.squad);
+ const chosen=t.xi&&t.xi.some(x=>x!=null),xi=chosen?t.xi.slice(0,11).filter(x=>x!=null).map(x=>P[x]):pickXI(t.squad);
+ const fit=p=>chosen?fitAt(p,t.xi.indexOf(p.id)):1; // batting out of place costs runs
  const top=(f,n)=>{const v=xi.map(f).sort((a,b)=>b-a).slice(0,n);while(v.length<n)v.push(0);return v.reduce((a,b)=>a+b,0)/n};
- const bat=top(p=>p.rt*BATW[p.role],7),bowl=top(p=>p.rt*BOWW[p.role],5);
+ const bat=top(p=>p.rt*BATW[p.role]*fit(p),7),bowl=top(p=>p.rt*BOWW[p.role],5);
  const n=r=>xi.filter(p=>p.role===r).length;
  let bal=100;
  if(!n('WK'))bal-=25;
